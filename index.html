@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AnkurRathod™ — Roblox Thumbnail Designer</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --cyan: #00cfff;
+    --pink: #ff4dff;
+    --yellow: #ffdd00;
+    --green: #00ff99;
+    --orange: #ff6600;
+    --blue: #0055ff;
+    --bg: #020810;
+    --bg2: #010610;
+    --card: rgba(255,255,255,0.03);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+
+  body {
+    background: var(--bg);
+    color: #fff;
+    font-family: 'Nunito', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-track{background:#010407;}
+  ::-webkit-scrollbar-thumb{background:linear-gradient(var(--cyan),var(--pink));border-radius:3px;}
+
+  /* ── PROGRESS BAR ── */
+  #progress-bar {
+    position: fixed; top:0; left:0; height:3px; width:0%;
+    background: linear-gradient(90deg,var(--cyan),var(--pink),var(--yellow));
+    z-index:9999; transition:width .1s linear;
+    box-shadow: 0 0 12px var(--cyan);
+  }
+
+  /* ── CUSTOM CURSOR ── */
+  #cursor-outer {
+    position:fixed; top:0;left:0; width:24px;height:24px;
+    border-radius:50%; border:2px solid var(--cyan);
+    background:radial-gradient(circle,rgba(0,207,255,.3) 0%,transparent 70%);
+    box-shadow:0 0 20px var(--cyan),0 0 40px rgba(0,207,255,.3);
+    pointer-events:none; z-index:99999; transform:translate(-50%,-50%);
+    transition:transform .12s ease, opacity .2s;
+  }
+  #cursor-inner {
+    position:fixed; top:0;left:0; width:8px;height:8px;
+    border-radius:50%; background:#fff;
+    pointer-events:none; z-index:99999; transform:translate(-50%,-50%);
+    transition:transform .04s ease;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  #noise {
+    position:fixed;inset:0;opacity:.022;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size:128px; pointer-events:none; z-index:9990;
+  }
+
+  /* ── LOADER ── */
+  #loader {
+    position:fixed;inset:0;background:#010407;z-index:100000;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;
+    transition:opacity .6s ease, transform .6s ease;
+  }
+  #loader.hidden{opacity:0;transform:scale(1.04);pointer-events:none;}
+  .loader-ring {
+    width:60px;height:60px;border-radius:50%;
+    border:3px solid rgba(0,207,255,.15);
+    border-top:3px solid var(--cyan);
+    box-shadow:0 0 30px rgba(0,207,255,.4);
+    animation:spin 1s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loader-text{font-family:'Fredoka One',cursive;font-size:1.4rem;color:var(--cyan);letter-spacing:3px;text-shadow:0 0 20px var(--cyan);}
+  .loader-sub{font-size:.8rem;color:rgba(255,255,255,.3);letter-spacing:2px;text-transform:uppercase;}
+
+  /* ── NAVBAR ── */
+  nav {
+    position:fixed;top:0;left:0;right:0;z-index:1000;
+    padding:0 2rem; height:70px;
+    display:flex;align-items:center;justify-content:space-between;
+    transition:background .4s,backdrop-filter .4s,border-color .4s;
+  }
+  nav.scrolled {
+    background:rgba(4,8,20,.92);
+    backdrop-filter:blur(18px);
+    border-bottom:1px solid rgba(0,207,255,.15);
+  }
+  .nav-logo{font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--cyan);text-shadow:0 0 20px rgba(0,207,255,.6);cursor:pointer;text-decoration:none;}
+  .nav-logo span{color:var(--yellow);}
+  .nav-links{display:flex;align-items:center;gap:2rem;}
+  .nav-links a{color:rgba(255,255,255,.7);text-decoration:none;font-family:'Fredoka One',cursive;font-size:.95rem;letter-spacing:.5px;transition:color .2s,text-shadow .2s;}
+  .nav-links a:hover{color:var(--cyan);text-shadow:0 0 12px var(--cyan);}
+  .nav-cta{padding:8px 20px;border-radius:100px;background:linear-gradient(135deg,var(--cyan),var(--blue));color:#000;font-family:'Fredoka One',cursive;font-size:.9rem;text-decoration:none;box-shadow:0 0 20px rgba(0,207,255,.5);transition:transform .2s,box-shadow .2s;}
+  .nav-cta:hover{transform:scale(1.07);box-shadow:0 0 35px var(--cyan);}
+
+  /* ── SECTION BASICS ── */
+  section{position:relative;overflow:hidden;}
+
+  /* ── ORB BACKGROUNDS ── */
+  .orb {
+    position:absolute;border-radius:50%;pointer-events:none;
+    animation:float-orb 5s ease-in-out infinite;
+  }
+  @keyframes float-orb{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-30px) scale(1.12);}}
+
+  /* ── GRID BG ── */
+  .grid-bg {
+    position:absolute;inset:0;
+    background-image:linear-gradient(rgba(0,207,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,207,255,.04) 1px,transparent 1px);
+    background-size:60px 60px; pointer-events:none;
+  }
+
+  /* ── PARTICLES ── */
+  .particle {
+    position:absolute;bottom:-20px;border-radius:50%;
+    animation:rise linear infinite;pointer-events:none;
+  }
+  @keyframes rise{0%{opacity:0;transform:translateY(0);}10%{opacity:1;}90%{opacity:.6;}100%{opacity:0;transform:translateY(-110vh);}}
+
+  /* ── HERO ── */
+  #home {
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,#020810 0%,#040d1f 40%,#061528 100%);
+  }
+  .hero-content{position:relative;z-index:10;text-align:center;max-width:820px;padding:0 2rem;padding-top:70px;}
+  .hero-badge {
+    display:inline-block;padding:6px 20px;border-radius:100px;
+    background:rgba(0,207,255,.12);border:1px solid rgba(0,207,255,.4);
+    color:var(--cyan);font-family:'Fredoka One',cursive;font-size:.9rem;
+    margin-bottom:1.5rem;letter-spacing:2px;text-transform:uppercase;
+    animation:fade-up .6s ease both;
+  }
+  .hero-h1{font-family:'Fredoka One',cursive;font-size:clamp(2.4rem,7vw,4.8rem);line-height:1.1;color:#fff;text-shadow:0 0 40px rgba(0,207,255,.25);animation:fade-up .7s .15s ease both;}
+  .hero-word-wrap{height:clamp(3rem,8vw,5.5rem);overflow:hidden;margin-bottom:1rem;}
+  .hero-word {
+    font-family:'Fredoka One',cursive;font-size:clamp(2.4rem,7vw,4.8rem);line-height:1.1;
+    background:linear-gradient(135deg,var(--cyan),var(--pink));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 0 20px rgba(0,207,255,.5));
+    animation:word-in .4s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  .hero-word.out{animation:word-out .35s ease forwards;}
+  @keyframes word-in{from{transform:translateY(80px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  @keyframes word-out{from{transform:translateY(0);opacity:1;}to{transform:translateY(-80px);opacity:0;}}
+  .hero-sub{font-size:clamp(1rem,2vw,1.2rem);color:rgba(255,255,255,.6);max-width:560px;margin:0 auto 2.5rem;line-height:1.75;animation:fade-up .7s .4s ease both;}
+  .hero-btns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;animation:fade-up .7s .55s ease both;}
+  .btn-primary{padding:14px 36px;border-radius:100px;background:linear-gradient(135deg,var(--cyan),var(--blue));color:#000;font-family:'Fredoka One',cursive;font-size:1.1rem;text-decoration:none;box-shadow:0 0 30px rgba(0,207,255,.5),inset 0 1px 0 rgba(255,255,255,.3);letter-spacing:.5px;transition:transform .2s,box-shadow .2s;display:inline-flex;align-items:center;gap:8px;}
+  .btn-primary:hover{transform:scale(1.06);box-shadow:0 0 50px var(--cyan);}
+  .btn-secondary{padding:14px 36px;border-radius:100px;background:transparent;color:#fff;font-family:'Fredoka One',cursive;font-size:1.1rem;text-decoration:none;border:2px solid rgba(255,255,255,.2);letter-spacing:.5px;transition:transform .2s,border-color .2s,color .2s,box-shadow .2s;display:inline-flex;align-items:center;gap:8px;}
+  .btn-secondary:hover{transform:scale(1.06);border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 30px rgba(0,207,255,.3);}
+  .hero-stats{display:flex;gap:2.5rem;justify-content:center;margin-top:3rem;flex-wrap:wrap;animation:fade-up .7s .7s ease both;}
+  .hero-stat-num{font-family:'Fredoka One',cursive;font-size:1.9rem;color:var(--cyan);text-shadow:0 0 20px rgba(0,207,255,.6);}
+  .hero-stat-label{font-size:.75rem;color:rgba(255,255,255,.4);letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+
+  /* floating thumbs */
+  .float-thumb {
+    position:absolute;border-radius:12px;overflow:hidden;z-index:2;
+    border:2px solid transparent;box-shadow:0 0 30px transparent;
+  }
+  .float-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .float-thumb.tl{left:2%;top:26%;width:160px;height:100px;border-color:rgba(0,207,255,.5);box-shadow:0 0 30px rgba(0,207,255,.3);animation:fl1 5s ease-in-out infinite;}
+  .float-thumb.tr{right:3%;top:22%;width:170px;height:106px;border-color:rgba(255,77,255,.5);box-shadow:0 0 30px rgba(255,77,255,.3);animation:fl2 6s 1s ease-in-out infinite;}
+  .float-thumb.br{right:7%;bottom:20%;width:155px;height:97px;border-color:rgba(255,221,0,.5);box-shadow:0 0 30px rgba(255,221,0,.3);animation:fl3 7s .5s ease-in-out infinite;}
+  .float-thumb.bl{left:4%;bottom:23%;width:150px;height:94px;border-color:rgba(0,255,153,.5);box-shadow:0 0 30px rgba(0,255,153,.3);animation:fl1 5.5s 2s ease-in-out infinite;}
+  @keyframes fl1{0%,100%{transform:translateY(0) rotate(-3deg);}50%{transform:translateY(-18px) rotate(3deg);}}
+  @keyframes fl2{0%,100%{transform:translateY(0) rotate(4deg);}50%{transform:translateY(20px) rotate(-2deg);}}
+  @keyframes fl3{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-14px) rotate(5deg);}}
+  .hero-fade{position:absolute;bottom:0;left:0;right:0;height:120px;background:linear-gradient(transparent,var(--bg));pointer-events:none;}
+
+  @keyframes fade-up{from{opacity:0;transform:translateY(40px);}to{opacity:1;transform:translateY(0);}}
+
+  /* ── SECTION LABELS ── */
+  .section-label{font-family:'Fredoka One',cursive;font-size:.9rem;letter-spacing:3px;text-transform:uppercase;margin-bottom:1rem;}
+  .section-title{font-family:'Fredoka One',cursive;font-size:clamp(2rem,5vw,3.5rem);color:#fff;margin-bottom:1rem;}
+  .gradient-text{background:linear-gradient(135deg,var(--cyan),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .gradient-text-y{background:linear-gradient(135deg,var(--yellow),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .gradient-text-g{background:linear-gradient(135deg,var(--green),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .gradient-text-p{background:linear-gradient(135deg,var(--pink),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+
+  /* ── REVEAL ON SCROLL ── */
+  .reveal{opacity:0;transform:translateY(50px);transition:opacity .7s ease,transform .7s ease;}
+  .reveal.left{transform:translateX(-60px);}
+  .reveal.right{transform:translateX(60px);}
+  .reveal.visible{opacity:1;transform:translate(0);}
+
+  /* ── ABOUT ── */
+  #about{background:var(--bg);padding:100px 2rem;}
+  .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;max-width:1100px;margin:0 auto;}
+  .about-img-wrap{position:relative;border-radius:24px;overflow:hidden;border:2px solid rgba(0,207,255,.2);box-shadow:0 0 60px rgba(0,207,255,.12);}
+  .about-img-wrap img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;}
+  .about-img-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(2,8,16,.85) 0%,transparent 55%);}
+  .about-tags{position:absolute;bottom:20px;left:20px;display:flex;gap:8px;flex-wrap:wrap;}
+  .tag-badge{padding:4px 12px;border-radius:100px;background:rgba(0,207,255,.18);border:1px solid rgba(0,207,255,.4);color:var(--cyan);font-family:'Fredoka One',cursive;font-size:.7rem;letter-spacing:1px;}
+  .about-text p{font-size:1.05rem;color:rgba(255,255,255,.65);line-height:1.9;margin-bottom:1.2rem;}
+  .about-text .hi{color:var(--cyan);font-weight:800;}
+  .about-text .hi2{color:var(--yellow);font-weight:800;}
+  .stat-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1.5rem;}
+  .stat-card{background:var(--card);border-radius:16px;padding:1.2rem 1rem;text-align:center;transition:transform .25s,box-shadow .25s;cursor:default;}
+  .stat-card:hover{transform:translateY(-5px) scale(1.04);}
+  .stat-num{font-family:'Fredoka One',cursive;font-size:2.2rem;}
+  .stat-lbl{font-size:.72rem;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.5px;margin-top:4px;}
+
+  /* ── PORTFOLIO ── */
+  #work{background:var(--bg2);padding:100px 2rem;}
+  .work-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.5rem;max-width:1200px;margin:0 auto;}
+  .thumb-card{border-radius:20px;overflow:hidden;border:2px solid transparent;background:#0a0f1e;cursor:pointer;transition:transform .3s,box-shadow .3s;}
+  .thumb-card:hover{transform:translateY(-8px) scale(1.02);}
+  .thumb-img-wrap{position:relative;overflow:hidden;}
+  .thumb-img-wrap img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;transition:transform .4s ease;}
+  .thumb-card:hover .thumb-img-wrap img{transform:scale(1.08);}
+  .thumb-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.9) 0%,transparent 55%);pointer-events:none;}
+  .thumb-hover-cta{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .3s;background:transparent;}
+  .thumb-card:hover .thumb-hover-cta{opacity:1;}
+  .thumb-cta-btn{background:rgba(0,0,0,.7);border:1px solid;padding:8px 20px;border-radius:100px;font-family:'Fredoka One',cursive;font-size:.9rem;backdrop-filter:blur(8px);}
+  .thumb-info{padding:1.2rem 1.5rem 1.5rem;}
+  .thumb-title-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
+  .thumb-title{font-family:'Fredoka One',cursive;font-size:1.15rem;color:#fff;}
+  .thumb-tag{padding:2px 10px;border-radius:100px;font-family:'Fredoka One',cursive;font-size:.65rem;letter-spacing:1px;white-space:nowrap;margin-left:8px;}
+  .thumb-desc{font-size:.85rem;color:rgba(255,255,255,.44);line-height:1.5;}
+
+  /* ── MODAL ── */
+  #modal{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:5000;display:none;align-items:center;justify-content:center;padding:2rem;backdrop-filter:blur(14px);}
+  #modal.open{display:flex;}
+  .modal-inner{max-width:800px;width:100%;border-radius:24px;overflow:hidden;border:2px solid rgba(0,207,255,.35);box-shadow:0 0 80px rgba(0,207,255,.3);animation:modal-in .3s cubic-bezier(.34,1.56,.64,1);}
+  @keyframes modal-in{from{transform:scale(.8);opacity:0;}to{transform:scale(1);opacity:1;}}
+  #modal-img{width:100%;display:block;}
+  .modal-foot{background:#0a0f1e;padding:1.5rem 2rem;display:flex;justify-content:space-between;align-items:center;}
+  .modal-title{font-family:'Fredoka One',cursive;font-size:1.4rem;color:#fff;}
+  .modal-desc{font-size:.9rem;color:rgba(255,255,255,.45);margin-top:3px;}
+  .modal-close{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:50%;width:40px;height:40px;font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,transform .2s;}
+  .modal-close:hover{background:rgba(255,255,255,.2);transform:scale(1.1);}
+
+  /* ── EXPERIENCE ── */
+  #experience{background:var(--bg);padding:100px 2rem;}
+  .timeline{position:relative;max-width:900px;margin:0 auto;}
+  .timeline::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,transparent,rgba(0,207,255,.4),rgba(255,77,255,.4),transparent);transform:translateX(-50%);}
+  .tl-item{display:flex;justify-content:flex-end;margin-bottom:3rem;position:relative;}
+  .tl-item.right{justify-content:flex-start;}
+  .tl-dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:16px;height:16px;border-radius:50%;z-index:2;}
+  .tl-card{width:44%;background:var(--card);border-radius:20px;padding:1.5rem 2rem;transition:transform .3s,box-shadow .3s;}
+  .tl-card:hover{transform:translateY(-5px);}
+  .tl-item:not(.right) .tl-card{margin-right:8%;}
+  .tl-item.right .tl-card{margin-left:8%;}
+  .tl-year{font-family:'Fredoka One',cursive;font-size:.8rem;letter-spacing:2px;}
+  .tl-title{font-family:'Fredoka One',cursive;font-size:1.1rem;color:#fff;margin:4px 0 8px;}
+  .tl-desc{font-size:.9rem;color:rgba(255,255,255,.5);line-height:1.7;}
+  .tl-icon{font-size:1.8rem;margin-bottom:.5rem;}
+
+  /* ── REVIEWS ── */
+  #reviews{background:var(--bg2);padding:100px 2rem;overflow:hidden;}
+  .reviews-track-wrap{overflow:hidden;margin:0 -2rem;padding:0 2rem;}
+  .reviews-track{display:flex;gap:1.5rem;transition:transform .6s cubic-bezier(.25,.46,.45,.94);}
+  .review-card{min-width:calc(33.333% - 1rem);background:var(--card);border-radius:20px;padding:2rem;transition:transform .3s,box-shadow .3s;flex-shrink:0;}
+  .review-card:hover{transform:translateY(-8px);}
+  .stars{display:flex;gap:3px;margin-bottom:1rem;}
+  .star{color:var(--yellow);font-size:1.1rem;}
+  .review-text{font-size:.95rem;color:rgba(255,255,255,.72);line-height:1.75;margin-bottom:1.5rem;font-style:italic;}
+  .reviewer{display:flex;align-items:center;gap:12px;}
+  .reviewer-avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;}
+  .reviewer-name{font-family:'Fredoka One',cursive;font-size:.95rem;color:#fff;}
+  .reviewer-handle{font-size:.78rem;}
+  .reviews-dots{display:flex;justify-content:center;gap:8px;margin-top:2rem;}
+  .rdot{height:8px;border-radius:100px;background:rgba(255,255,255,.2);border:none;cursor:pointer;transition:width .3s,background .3s,box-shadow .3s;padding:0;}
+  .rdot.active{background:var(--cyan);box-shadow:0 0 12px var(--cyan);width:28px;}
+  .rdot:not(.active){width:8px;}
+
+  /* ── CONTACT ── */
+  #contact{background:var(--bg);padding:100px 2rem;}
+  .contact-box{max-width:700px;margin:0 auto;background:rgba(255,255,255,.03);border:1px solid rgba(0,207,255,.15);border-radius:28px;padding:3rem;backdrop-filter:blur(20px);box-shadow:0 0 80px rgba(0,207,255,.08);}
+  .discord-btn{display:flex;align-items:center;justify-content:center;gap:16px;background:linear-gradient(135deg,#5865f2,#4752c4);border-radius:18px;padding:1.4rem 2rem;text-decoration:none;margin-bottom:1.5rem;box-shadow:0 0 40px rgba(88,101,242,.4);transition:transform .2s,box-shadow .2s;color:#fff;}
+  .discord-btn:hover{transform:scale(1.03);box-shadow:0 0 60px rgba(88,101,242,.8);}
+  .discord-btn-title{font-family:'Fredoka One',cursive;font-size:1.2rem;}
+  .discord-btn-sub{font-size:.82rem;opacity:.75;margin-top:2px;}
+  .divider{text-align:center;font-size:.85rem;color:rgba(255,255,255,.28);margin:1.5rem 0;letter-spacing:2px;}
+  .form-group{display:grid;gap:1rem;}
+  .form-input, .form-textarea{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:14px 18px;color:#fff;font-family:'Nunito',sans-serif;font-size:.95rem;outline:none;width:100%;transition:border-color .3s,box-shadow .3s;}
+  .form-input:focus, .form-textarea:focus{border-color:var(--cyan);box-shadow:0 0 20px rgba(0,207,255,.15);}
+  .form-textarea{resize:vertical;min-height:120px;}
+  .submit-btn{background:linear-gradient(135deg,var(--cyan),var(--blue));color:#000;font-family:'Fredoka One',cursive;font-size:1.1rem;border:none;border-radius:14px;padding:14px;cursor:pointer;width:100%;box-shadow:0 0 30px rgba(0,207,255,.4);letter-spacing:.5px;transition:transform .2s,box-shadow .2s;}
+  .submit-btn:hover{transform:scale(1.03);box-shadow:0 0 50px rgba(0,207,255,.7);}
+
+  /* ── FOOTER ── */
+  footer{background:#010407;padding:2rem;text-align:center;border-top:1px solid rgba(0,207,255,.08);}
+  .footer-logo{font-family:'Fredoka One',cursive;color:var(--cyan);font-size:1.2rem;margin-bottom:.5rem;text-shadow:0 0 15px rgba(0,207,255,.5);}
+  .footer-copy{font-size:.82rem;color:rgba(255,255,255,.22);}
+
+  /* ── SECTION CENTER ── */
+  .section-center{text-align:center;margin-bottom:4rem;}
+
+  /* ── RESPONSIVE ── */
+  @media(max-width:768px){
+    .about-grid{grid-template-columns:1fr;}
+    .stat-cards{grid-template-columns:repeat(3,1fr);}
+    .work-grid{grid-template-columns:1fr;}
+    .timeline::before{left:20px;}
+    .tl-item{justify-content:flex-start;}
+    .tl-item.right{justify-content:flex-start;}
+    .tl-dot{left:20px;}
+    .tl-card{width:calc(100% - 60px);margin-left:50px!important;margin-right:0!important;}
+    .review-card{min-width:calc(100% - 0px);}
+    .float-thumb{display:none;}
+    .nav-links{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<!-- PROGRESS BAR -->
+<div id="progress-bar"></div>
+
+<!-- NOISE -->
+<div id="noise"></div>
+
+<!-- CURSOR -->
+<div id="cursor-outer"></div>
+<div id="cursor-inner"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-ring"></div>
+  <div class="loader-text">LOADING STUDIO...</div>
+  <div class="loader-sub">⚡ Roblox Thumbnail Designer</div>
+</div>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <a class="nav-logo" href="#home">AnkurRathod<span>™</span></a>
+  <div class="nav-links">
+    <a href="#home">Home</a>
+    <a href="#about">About</a>
+    <a href="#work">Work</a>
+    <a href="#experience">Experience</a>
+    <a href="#reviews">Reviews</a>
+    <a href="#contact">Contact</a>
+    <a class="nav-cta" href="#contact">Hire Me!</a>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════ HERO ═══════════════════════════════════ -->
+<section id="home">
+  <div class="grid-bg"></div>
+
+  <!-- orbs -->
+  <div class="orb" style="left:5%;top:15%;width:300px;height:300px;background:radial-gradient(circle,rgba(0,207,255,.18) 0%,transparent 70%);filter:blur(80px);animation-delay:0s;"></div>
+  <div class="orb" style="right:8%;top:8%;width:260px;height:260px;background:radial-gradient(circle,rgba(255,77,255,.15) 0%,transparent 70%);filter:blur(80px);animation-delay:1.5s;"></div>
+  <div class="orb" style="right:15%;bottom:20%;width:200px;height:200px;background:radial-gradient(circle,rgba(0,64,255,.2) 0%,transparent 70%);filter:blur(60px);animation-delay:.8s;"></div>
+  <div class="orb" style="left:12%;bottom:15%;width:190px;height:190px;background:radial-gradient(circle,rgba(0,255,153,.12) 0%,transparent 70%);filter:blur(60px);animation-delay:2s;"></div>
+
+  <!-- particles container -->
+  <div id="particles-hero" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;"></div>
+
+  <!-- floating thumbs -->
+  <div class="float-thumb tl"><img src="https://cdn.phototourl.com/free/2026-05-23-24ce31b1-e7db-4efc-871e-8f0642381dae.webp" alt="thumb"/></div>
+  <div class="float-thumb tr"><img src="https://cdn.phototourl.com/free/2026-05-23-4b604659-e744-4c8e-9ff8-44c0630fb2d5.webp" alt="thumb"/></div>
+  <div class="float-thumb br"><img src="https://cdn.phototourl.com/free/2026-05-23-5dfefd5a-3d14-412e-a9f0-a7e48f5473be.webp" alt="thumb"/></div>
+  <div class="float-thumb bl"><img src="https://cdn.phototourl.com/free/2026-05-23-289c9f27-6c33-46cf-af7b-7bb573bc376f.webp" alt="thumb"/></div>
+
+  <div class="hero-content">
+    <div class="hero-badge">⚡ Roblox Thumbnail Artist</div>
+
+    <h1 class="hero-h1">Turning Roblox Videos Into</h1>
+
+    <div class="hero-word-wrap">
+      <div class="hero-word" id="hero-word">Click Magnets</div>
+    </div>
+
+    <p class="hero-sub">Professional Roblox cartoony thumbnail designer creating energetic, high-CTR thumbnails that instantly grab attention and explode your views.</p>
+
+    <div class="hero-btns">
+      <a href="#work" class="btn-primary">🎨 View My Work</a>
+      <a href="#contact" class="btn-secondary">💬 Contact Me</a>
+    </div>
+
+    <div class="hero-stats">
+      <div>
+        <div class="hero-stat-num">92+</div>
+        <div class="hero-stat-label">Thumbnails Made</div>
+      </div>
+      <div>
+        <div class="hero-stat-num">100%</div>
+        <div class="hero-stat-label">Client Satisfaction</div>
+      </div>
+      <div>
+        <div class="hero-stat-num">11%</div>
+        <div class="hero-stat-label">Avg CTR Boost</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-fade"></div>
+</section>
+
+<!-- ═══════════════════════════════════ ABOUT ═══════════════════════════════════ -->
+<section id="about">
+  <div class="orb" style="right:5%;top:10%;width:280px;height:280px;background:radial-gradient(circle,rgba(255,77,255,.14) 0%,transparent 70%);filter:blur(80px);animation-delay:.5s;"></div>
+  <div class="orb" style="left:-3%;bottom:10%;width:220px;height:220px;background:radial-gradient(circle,rgba(0,207,255,.14) 0%,transparent 70%);filter:blur(60px);animation-delay:1.5s;"></div>
+
+  <div style="max-width:1100px;margin:0 auto;">
+    <div class="section-center reveal">
+      <div class="section-label" style="color:var(--cyan);">✦ The Artist Behind The Magic</div>
+      <h2 class="section-title">About <span class="gradient-text">Me</span></h2>
+    </div>
+
+    <div class="about-grid">
+      <div class="reveal left">
+        <div class="about-img-wrap">
+          <img src="https://cdn.phototourl.com/free/2026-05-23-4a752817-613f-48d9-b255-7132f789c7ca.webp" alt="Portfolio sample"/>
+          <div class="about-img-overlay"></div>
+          <div class="about-tags">
+            <span class="tag-badge">CARTOONY</span>
+            <span class="tag-badge">HIGH-CTR</span>
+            <span class="tag-badge">ROBLOX</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal right about-text">
+        <p>I'm a <span class="hi">Roblox cartoony thumbnail designer</span> specializing in creating high-energy, YouTube-optimized thumbnails that make viewers stop scrolling and click instantly.</p>
+        <p>My design philosophy blends <span class="hi2">bold cartoon aesthetics</span> with cinematic lighting and explosive composition — every thumbnail I create feels like a movie poster for a Roblox adventure.</p>
+        <p>With experience designing for dozens of creators across the Roblox YouTube space, I've built a reputation for delivering thumbnails that don't just look good — they <span class="hi">actually perform</span>.</p>
+
+        <div class="stat-cards">
+          <div class="stat-card" style="border:1px solid rgba(0,207,255,.2);">
+            <div class="stat-num" style="color:var(--cyan);text-shadow:0 0 20px rgba(0,207,255,.5);" data-target="92">0</div>
+            <div class="stat-lbl">Thumbnails Designed</div>
+          </div>
+          <div class="stat-card" style="border:1px solid rgba(255,77,255,.2);">
+            <div class="stat-num" style="color:var(--pink);text-shadow:0 0 20px rgba(255,77,255,.5);" data-target="89">0</div>
+            <div class="stat-lbl">High-Quality Works</div>
+          </div>
+          <div class="stat-card" style="border:1px solid rgba(255,221,0,.2);">
+            <div class="stat-num" style="color:var(--yellow);text-shadow:0 0 20px rgba(255,221,0,.5);" data-target="79">0</div>
+            <div class="stat-lbl">Happy Clients</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════ WORK ═══════════════════════════════════ -->
+<section id="work">
+  <div class="orb" style="left:50%;top:-5%;transform:translateX(-50%);width:400px;height:400px;background:radial-gradient(circle,rgba(0,64,255,.18) 0%,transparent 70%);filter:blur(100px);"></div>
+
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="section-center reveal">
+      <div class="section-label" style="color:var(--yellow);">✦ The Work Speaks Itself</div>
+      <h2 class="section-title">Portfolio <span class="gradient-text-y">Showcase</span></h2>
+      <p style="color:rgba(255,255,255,.45);max-width:480px;margin:.8rem auto 0;font-size:1rem;line-height:1.7;">Each thumbnail crafted to maximize CTR and make your video impossible to ignore.</p>
+    </div>
+
+    <div class="work-grid" id="work-grid"></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════ EXPERIENCE ═══════════════════════════════════ -->
+<section id="experience">
+  <div class="orb" style="right:5%;top:15%;width:260px;height:260px;background:radial-gradient(circle,rgba(255,221,0,.12) 0%,transparent 70%);filter:blur(70px);animation-delay:.5s;"></div>
+  <div class="orb" style="left:-3%;bottom:20%;width:220px;height:220px;background:radial-gradient(circle,rgba(255,77,255,.12) 0%,transparent 70%);filter:blur(60px);animation-delay:1.5s;"></div>
+
+  <div style="max-width:900px;margin:0 auto;">
+    <div class="section-center reveal">
+      <div class="section-label" style="color:var(--pink);">✦ The Journey So Far</div>
+      <h2 class="section-title">My <span class="gradient-text-p">Experience</span></h2>
+    </div>
+
+    <div class="timeline">
+      <div class="tl-item reveal">
+        <div class="tl-dot" style="background:var(--cyan);box-shadow:0 0 20px var(--cyan);"></div>
+        <div class="tl-card" style="border:1px solid rgba(0,207,255,.25);box-shadow:0 0 30px rgba(0,207,255,.08);">
+          <div class="tl-icon">🎮</div>
+          <div class="tl-year" style="color:var(--cyan);">2022</div>
+          <div class="tl-title">Started the Journey</div>
+          <p class="tl-desc">Began designing Roblox thumbnails as a passion project. Spent hundreds of hours studying composition, color theory, and what makes gaming thumbnails click-worthy.</p>
+        </div>
+      </div>
+
+      <div class="tl-item right reveal">
+        <div class="tl-dot" style="background:var(--yellow);box-shadow:0 0 20px var(--yellow);"></div>
+        <div class="tl-card" style="border:1px solid rgba(255,221,0,.25);box-shadow:0 0 30px rgba(255,221,0,.08);">
+          <div class="tl-icon">⚡</div>
+          <div class="tl-year" style="color:var(--yellow);">2023</div>
+          <div class="tl-title">First Major Clients</div>
+          <p class="tl-desc">Landed first YouTube creator partnerships. Developed signature cartoony style with thick outlines, vibrant colors, and explosive character expressions.</p>
+        </div>
+      </div>
+
+      <div class="tl-item reveal">
+        <div class="tl-dot" style="background:var(--pink);box-shadow:0 0 20px var(--pink);"></div>
+        <div class="tl-card" style="border:1px solid rgba(255,77,255,.25);box-shadow:0 0 30px rgba(255,77,255,.08);">
+          <div class="tl-icon">🏆</div>
+          <div class="tl-year" style="color:var(--pink);">2024</div>
+          <div class="tl-title">50+ Thumbnails Milestone</div>
+          <p class="tl-desc">Crossed 50 designs. Perfected cinematic lighting techniques, glow effects, and the art of creating immediate emotional reactions through character design.</p>
+        </div>
+      </div>
+
+      <div class="tl-item right reveal">
+        <div class="tl-dot" style="background:var(--green);box-shadow:0 0 20px var(--green);"></div>
+        <div class="tl-card" style="border:1px solid rgba(0,255,153,.25);box-shadow:0 0 30px rgba(0,255,153,.08);">
+          <div class="tl-icon">🚀</div>
+          <div class="tl-year" style="color:var(--green);">2025</div>
+          <div class="tl-title">92 Thumbnails & Growing</div>
+          <p class="tl-desc">Now at 92 thumbnails with 89 high-quality deliveries and 79 satisfied creators. Consistently delivering CTR improvements for Roblox YouTubers worldwide.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════ REVIEWS ═══════════════════════════════════ -->
+<section id="reviews">
+  <div class="orb" style="left:10%;top:0%;width:320px;height:320px;background:radial-gradient(circle,rgba(0,207,255,.12) 0%,transparent 70%);filter:blur(90px);"></div>
+  <div class="orb" style="right:5%;bottom:10%;width:240px;height:240px;background:radial-gradient(circle,rgba(255,77,255,.12) 0%,transparent 70%);filter:blur(70px);animation-delay:1s;"></div>
+
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="section-center reveal">
+      <div class="section-label" style="color:var(--green);">✦ What Creators Say</div>
+      <h2 class="section-title">Real <span class="gradient-text-g">Reviews</span></h2>
+    </div>
+
+    <div class="reviews-track-wrap">
+      <div class="reviews-track" id="reviews-track"></div>
+    </div>
+    <div class="reviews-dots" id="reviews-dots"></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════ CONTACT ═══════════════════════════════════ -->
+<section id="contact">
+  <div class="orb" style="left:50%;top:40%;transform:translate(-50%,-50%);width:500px;height:500px;background:radial-gradient(circle,rgba(0,64,255,.15) 0%,transparent 70%);filter:blur(120px);"></div>
+  <div class="orb" style="left:20%;top:10%;width:180px;height:180px;background:radial-gradient(circle,rgba(0,207,255,.15) 0%,transparent 70%);filter:blur(50px);animation-delay:1s;"></div>
+  <div class="orb" style="right:10%;bottom:10%;width:180px;height:180px;background:radial-gradient(circle,rgba(255,77,255,.15) 0%,transparent 70%);filter:blur(50px);animation-delay:2s;"></div>
+
+  <div style="max-width:700px;margin:0 auto;position:relative;z-index:2;">
+    <div class="section-center reveal">
+      <div class="section-label" style="color:var(--yellow);">✦ Let's Work Together</div>
+      <h2 class="section-title">Ready to <span class="gradient-text" style="background:linear-gradient(135deg,var(--cyan),var(--yellow));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Blow Up?</span></h2>
+      <p style="color:rgba(255,255,255,.5);font-size:1.05rem;line-height:1.75;max-width:480px;margin:.8rem auto 0;">Hit me up and let's create a thumbnail that makes your video impossible to ignore. Fast delivery, premium quality.</p>
+    </div>
+
+    <div class="contact-box reveal">
+      <!-- Discord -->
+      <a href="https://discord.com/users/1492393028323901584" target="_blank" rel="noopener noreferrer" class="discord-btn">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="white">
+          <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.079.11 18.1.128 18.114a19.956 19.956 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/>
+        </svg>
+        <div>
+          <div class="discord-btn-title">Message on Discord</div>
+          <div class="discord-btn-sub">Fastest way to reach me · Usually replies in minutes</div>
+        </div>
+      </a>
+
+      <div class="divider">— OR REACH OUT VIA —</div>
+
+      <div class="form-group">
+        <input type="text" class="form-input" placeholder="Your Discord / Username"/>
+        <input type="email" class="form-input" placeholder="Your Email (optional)"/>
+        <textarea class="form-textarea" placeholder="Tell me about your thumbnail request..."></textarea>
+        <button class="submit-btn">🚀 Send Request</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">PixelThumb™</div>
+  <div class="footer-copy">© 2025 PixelThumb. Roblox Cartoony Thumbnail Designer. All rights reserved.</div>
+</footer>
+
+<!-- MODAL -->
+<div id="modal">
+  <div class="modal-inner" id="modal-inner">
+    <img id="modal-img" src="" alt=""/>
+    <div class="modal-foot">
+      <div>
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-desc" id="modal-desc"></div>
+      </div>
+      <button class="modal-close" id="modal-close">✕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────
+const THUMBS = [
+  { src:"https://cdn.phototourl.com/free/2026-05-23-24ce31b1-e7db-4efc-871e-8f0642381dae.webp", title:"Escape The Prison", desc:"High-stakes action thumbnail with cinematic lighting", tag:"ACTION", color:"#00cfff" },
+  { src:"https://cdn.phototourl.com/free/2026-05-23-4a752817-613f-48d9-b255-7132f789c7ca.webp", title:"Obby Challenge", desc:"Panic-face cartoon energy with explosive composition", tag:"COMEDY", color:"#ffdd00" },
+  { src:"https://cdn.phototourl.com/free/2026-05-23-4b604659-e744-4c8e-9ff8-44c0630fb2d5.webp", title:"Epic Boss Fight", desc:"Dramatic boss encounter with neon glow effects", tag:"EPIC", color:"#ff4dff" },
+  { src:"https://cdn.phototourl.com/free/2026-05-23-289c9f27-6c33-46cf-af7b-7bb573bc376f.webp", title:"Secret Discovery", desc:"Shock reaction thumbnail with vibrant blue environment", tag:"TRENDING", color:"#00ff99" },
+  { src:"https://cdn.phototourl.com/free/2026-05-23-5dfefd5a-3d14-412e-a9f0-a7e48f5473be.webp", title:"Roblox Showdown", desc:"Competitive energy with bold cartoon characters", tag:"VERSUS", color:"#ff6600" },
+];
+
+const REVIEWS = [
+  { name:"xBloxKing99", handle:"@xbloxking99", stars:5, text:"My CTR jumped from 3% to 11% in just one week. The thumbnail was so good my subscribers thought I hired a pro studio. Absolutely insane quality!", avatar:"👑", color:"#00cfff" },
+  { name:"RoProGamer", handle:"@roprogamer", stars:5, text:"Looks like official Roblox artwork. People in my comments were asking if Roblox Corp made it. Best investment I've made for my channel.", avatar:"🎮", color:"#ffdd00" },
+  { name:"TurboBloxYT", handle:"@turbobloxyt", stars:5, text:"Best thumbnail designer I've ever hired. Fast delivery, insane detail, and they understood my energy perfectly. Already ordered 5 more!", avatar:"⚡", color:"#ff4dff" },
+  { name:"PixelRoBuilder", handle:"@pixelrobuilder", stars:5, text:"Crazy quality and super fast. Got my thumbnail in under 24 hours and it completely slapped. My whole community went wild.", avatar:"🏗️", color:"#00ff99" },
+  { name:"GlitchRobloxer", handle:"@glitchrobloxer", stars:5, text:"I showed this to my editor and they literally couldn't believe it wasn't made by a big agency. The glow effects and expressions are PERFECT.", avatar:"✨", color:"#ff6600" },
+  { name:"MegaBloxFan", handle:"@megabloxfan", stars:5, text:"First thumbnail ever broke 100k views! Pure art. The composition, colors, expressions — everything screams premium YouTube creator.", avatar:"🚀", color:"#00cfff" },
+  { name:"RoxiGaming", handle:"@roxigaming", stars:5, text:"Super creative and the communication was great. Gave them total freedom and they delivered something way beyond my expectations.", avatar:"🎯", color:"#ffdd00" },
+  { name:"BloxStarZZZ", handle:"@bloxstarzzz", stars:5, text:"Three thumbnails in, every single one performed above average. This designer knows exactly how to make Roblox content pop on YouTube.", avatar:"⭐", color:"#ff4dff" },
+];
+
+// ── LOADER ───────────────────────────────────────────────
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    document.getElementById('loader').classList.add('hidden');
+  },1300);
+});
+
+// ── CURSOR ───────────────────────────────────────────────
+const co = document.getElementById('cursor-outer');
+const ci = document.getElementById('cursor-inner');
+let mx=0,my=0,ox=0,oy=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;ci.style.left=mx+'px';ci.style.top=my+'px';});
+(function animateCursor(){
+  ox+=(mx-ox)*.15; oy+=(my-oy)*.15;
+  co.style.left=ox+'px'; co.style.top=oy+'px';
+  requestAnimationFrame(animateCursor);
+})();
+document.addEventListener('mousedown',()=>co.style.transform='translate(-50%,-50%) scale(.7)');
+document.addEventListener('mouseup',()=>co.style.transform='translate(-50%,-50%) scale(1)');
+
+// ── PROGRESS BAR ────────────────────────────────────────
+const bar = document.getElementById('progress-bar');
+window.addEventListener('scroll',()=>{
+  const pct = window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100;
+  bar.style.width = pct+'%';
+});
+
+// ── NAVBAR ──────────────────────────────────────────────
+const nav = document.getElementById('navbar');
+window.addEventListener('scroll',()=>{
+  nav.classList.toggle('scrolled',window.scrollY>60);
+});
+
+// ── HERO WORD SWITCHER ──────────────────────────────────
+const words = ['Click Magnets','Viral Hits','CTR Beasts','Art Pieces'];
+let wi=0;
+const wordEl = document.getElementById('hero-word');
+setInterval(()=>{
+  wordEl.classList.add('out');
+  setTimeout(()=>{
+    wi=(wi+1)%words.length;
+    wordEl.textContent=words[wi];
+    wordEl.classList.remove('out');
+    wordEl.style.animation='none';
+    wordEl.offsetHeight;
+    wordEl.style.animation='word-in .4s cubic-bezier(.34,1.56,.64,1) both';
+  },350);
+},2200);
+
+// ── PARTICLES ───────────────────────────────────────────
+const pContainer = document.getElementById('particles-hero');
+const colors=['#00cfff','#ff4dff','#ffdd00','#00ff99','#ff6600'];
+for(let i=0;i<28;i++){
+  const p=document.createElement('div');
+  p.className='particle';
+  const size=Math.random()*4+2;
+  const col=colors[Math.floor(Math.random()*colors.length)];
+  const dur=Math.random()*7+8;
+  const delay=Math.random()*12;
+  const left=Math.random()*100;
+  p.style.cssText=`left:${left}%;width:${size}px;height:${size}px;background:${col};box-shadow:0 0 ${size*3}px ${col};animation-duration:${dur}s;animation-delay:${delay}s;`;
+  pContainer.appendChild(p);
+}
+
+// ── PORTFOLIO GRID ──────────────────────────────────────
+const grid = document.getElementById('work-grid');
+THUMBS.forEach((t,i)=>{
+  const card=document.createElement('div');
+  card.className='thumb-card reveal';
+  card.style.cssText=`border-color:${t.color}33;box-shadow:0 0 30px ${t.color}18;animation-delay:${i*.1}s;`;
+  card.innerHTML=`
+    <div class="thumb-img-wrap">
+      <img src="${t.src}" alt="${t.title}" loading="lazy"/>
+      <div class="thumb-overlay"></div>
+      <div class="thumb-hover-cta">
+        <div class="thumb-cta-btn" style="border-color:${t.color};color:${t.color};">Preview ↗</div>
+      </div>
+    </div>
+    <div class="thumb-info">
+      <div class="thumb-title-row">
+        <span class="thumb-title">${t.title}</span>
+        <span class="thumb-tag" style="background:${t.color}22;border:1px solid ${t.color}55;color:${t.color};">${t.tag}</span>
+      </div>
+      <p class="thumb-desc">${t.desc}</p>
+    </div>`;
+  card.addEventListener('click',()=>openModal(t));
+  grid.appendChild(card);
+});
+
+// ── MODAL ───────────────────────────────────────────────
+const modal=document.getElementById('modal');
+const modalImg=document.getElementById('modal-img');
+const modalTitle=document.getElementById('modal-title');
+const modalDesc=document.getElementById('modal-desc');
+const modalInner=document.getElementById('modal-inner');
+const modalClose=document.getElementById('modal-close');
+
+function openModal(t){
+  modalImg.src=t.src;
+  modalTitle.textContent=t.title;
+  modalDesc.textContent=t.desc;
+  modalInner.style.borderColor=t.color+'55';
+  modalInner.style.boxShadow=`0 0 80px ${t.color}44`;
+  modal.classList.add('open');
+}
+modalClose.addEventListener('click',()=>modal.classList.remove('open'));
+modal.addEventListener('click',e=>{ if(e.target===modal) modal.classList.remove('open'); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') modal.classList.remove('open'); });
+
+// ── REVIEWS CAROUSEL ────────────────────────────────────
+const track = document.getElementById('reviews-track');
+const dotsContainer = document.getElementById('reviews-dots');
+const visible = window.innerWidth < 768 ? 1 : 3;
+let rCurrent=0;
+
+REVIEWS.forEach(r=>{
+  const card=document.createElement('div');
+  card.className='review-card';
+  card.style.cssText=`border:1px solid ${r.color}33;box-shadow:0 0 30px ${r.color}11;`;
+  const stars='<span class="star">★</span>'.repeat(r.stars);
+  card.innerHTML=`
+    <div class="stars">${stars}</div>
+    <p class="review-text">"${r.text}"</p>
+    <div class="reviewer">
+      <div class="reviewer-avatar" style="background:${r.color}22;border:2px solid ${r.color}55;">${r.avatar}</div>
+      <div>
+        <div class="reviewer-name">${r.name}</div>
+        <div class="reviewer-handle" style="color:${r.color};">${r.handle}</div>
+      </div>
+    </div>`;
+  track.appendChild(card);
+});
+
+const maxIdx = REVIEWS.length - visible;
+for(let i=0;i<=maxIdx;i++){
+  const dot=document.createElement('button');
+  dot.className='rdot'+(i===0?' active':'');
+  dot.addEventListener('click',()=>goToReview(i));
+  dotsContainer.appendChild(dot);
+}
+
+function goToReview(idx){
+  rCurrent=idx;
+  const cardW = track.children[0].offsetWidth + 24;
+  track.style.transform=`translateX(-${idx*cardW}px)`;
+  dotsContainer.querySelectorAll('.rdot').forEach((d,i)=>d.classList.toggle('active',i===idx));
+}
+
+setInterval(()=>goToReview((rCurrent+1)%(maxIdx+1)),3600);
+
+// ── SCROLL REVEAL ────────────────────────────────────────
+const reveals=document.querySelectorAll('.reveal');
+const revealObs=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('visible');
+      revealObs.unobserve(e.target);
+    }
+  });
+},{threshold:.15});
+reveals.forEach(el=>revealObs.observe(el));
+
+// ── STAT COUNTERS ────────────────────────────────────────
+const statNums = document.querySelectorAll('[data-target]');
+const statObs = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const el=e.target;
+      const target=+el.dataset.target;
+      const start=Date.now();
+      const dur=1800;
+      const tick=()=>{
+        const progress=Math.min((Date.now()-start)/dur,1);
+        el.textContent=Math.floor(progress*target);
+        if(progress<1) requestAnimationFrame(tick);
+      };
+      tick();
+      statObs.unobserve(el);
+    }
+  });
+},{threshold:.5});
+statNums.forEach(el=>statObs.observe(el));
+</script>
+</body>
+</html>
